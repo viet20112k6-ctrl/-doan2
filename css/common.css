@@ -603,6 +603,35 @@ main {
 .st-done { background: var(--st-done-bg); color: var(--st-done-fg); }
 .st-cancel { background: var(--st-cancel-bg); color: var(--st-cancel-fg); }
 
+/* ---------- Filter Tabs & Pills ---------- */
+.filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-pill {
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-page);
+  color: var(--text-main);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.filter-pill:hover {
+  border-color: var(--olive);
+}
+
+.filter-pill.active {
+  background: var(--olive);
+  border-color: var(--olive);
+  color: #fff;
+}
+
 /* ---------- Modal Dialog ---------- */
 .modal-backdrop {
   position: fixed;
