@@ -157,15 +157,23 @@ function renderCategoriesTab(el) {
         <div id="cat-list-alert"></div>
         <div class="table-scroll">
           <table class="data-table">
-            <thead><tr><th>Mã</th><th>Tên danh mục</th><th>Số SP</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <thead><tr><th>Mã</th><th>Tên danh mục</th><th>Số SP</th><th>Khuyến mãi</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
             <tbody>
               ${cats.map(c => {
                 const cnt = prods.filter(p => p.MaDM === c.MaDM).length;
+                const km = c.KhuyenMai;
                 return `
                   <tr>
                     <td><strong>${escapeHTML(c.MaDM)}</strong></td>
                     <td>${escapeHTML(c.TenDM)}<div style="font-size:0.78rem;color:var(--text-muted);">${escapeHTML(c.MoTa)}</div></td>
                     <td>${cnt}</td>
+                    <td>
+                      ${km
+                        ? `<span class="status-badge st-pending">-${km.phanTram}%</span>
+                           ${km.ten ? `<div style="font-size:0.76rem;color:var(--text-muted);margin-top:3px;">${escapeHTML(km.ten)}</div>` : ''}
+                           <button class="btn btn-sm btn-outline" style="margin-top:4px;padding:2px 8px;font-size:0.75rem;" onclick="removeCategoryPromo('${escapeHTML(c.MaDM)}')">Hủy KM</button>`
+                        : '<span style="font-size:0.82rem;color:var(--text-muted);">Không có</span>'}
+                    </td>
                     <td><span class="status-badge ${c.TrangThai === 'Ẩn' ? 'st-cancel' : 'st-done'}">${escapeHTML(c.TrangThai)}</span></td>
                     <td style="white-space:nowrap;">
                       <button class="btn btn-sm btn-outline" onclick="editCategory('${escapeHTML(c.MaDM)}')">Sửa</button>
@@ -178,31 +186,59 @@ function renderCategoriesTab(el) {
         </div>
       </div>
 
-      <div class="admin-panel">
-        <h3 id="cat-form-title">Thêm danh mục mới</h3>
-        <div id="cat-form-error" class="alert alert-error" style="display:none;"></div>
-        <form id="cat-form">
-          <input type="hidden" id="cat-id">
-          <div class="form-group">
-            <label>Tên danh mục *</label>
-            <input type="text" id="cat-name" class="form-control" placeholder="Ví dụ: Đồ trang trí" required>
-          </div>
-          <div class="form-group">
-            <label>Mô tả</label>
-            <textarea id="cat-desc" class="form-control" rows="3" placeholder="Mô tả ngắn về không gian/danh mục..."></textarea>
-          </div>
-          <div class="form-group">
-            <label>Trạng thái</label>
-            <select id="cat-status" class="form-control">
-              <option value="Hiển thị">Hiển thị</option>
-              <option value="Ẩn">Ẩn</option>
-            </select>
-          </div>
-          <div style="display:flex;gap:8px;">
-            <button type="submit" class="btn btn-primary" style="flex:1;">Lưu danh mục</button>
-            <button type="button" class="btn btn-outline" id="cat-reset-btn">Hủy</button>
-          </div>
-        </form>
+      <div>
+        <div class="admin-panel">
+          <h3 id="cat-form-title">Thêm danh mục mới</h3>
+          <div id="cat-form-error" class="alert alert-error" style="display:none;"></div>
+          <form id="cat-form">
+            <input type="hidden" id="cat-id">
+            <div class="form-group">
+              <label>Tên danh mục *</label>
+              <input type="text" id="cat-name" class="form-control" placeholder="Ví dụ: Đồ trang trí" required>
+            </div>
+            <div class="form-group">
+              <label>Mô tả</label>
+              <textarea id="cat-desc" class="form-control" rows="3" placeholder="Mô tả ngắn về không gian/danh mục..."></textarea>
+            </div>
+            <div class="form-group">
+              <label>Trạng thái</label>
+              <select id="cat-status" class="form-control">
+                <option value="Hiển thị">Hiển thị</option>
+                <option value="Ẩn">Ẩn</option>
+              </select>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="submit" class="btn btn-primary" style="flex:1;">Lưu danh mục</button>
+              <button type="button" class="btn btn-outline" id="cat-reset-btn">Hủy</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="admin-panel">
+          <h3>Tạo khuyến mãi theo danh mục</h3>
+          <div id="promo-form-error" class="alert alert-error" style="display:none;"></div>
+          <form id="cat-promo-form">
+            <div class="form-group">
+              <label>Chọn danh mục áp dụng *</label>
+              <select id="promo-cat" class="form-control" required>
+                <option value="ALL">Tất cả danh mục</option>
+                ${cats.map(c => `<option value="${escapeHTML(c.MaDM)}">${escapeHTML(c.TenDM)} (${prods.filter(p => p.MaDM === c.MaDM).length} SP)</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Tên chương trình khuyến mãi</label>
+              <input type="text" id="promo-name" class="form-control" placeholder="VD: Ưu đãi cuối năm">
+            </div>
+            <div class="form-group">
+              <label>Mức giảm giá (%) *</label>
+              <input type="number" id="promo-percent" class="form-control" min="1" max="90" placeholder="VD: 15" required>
+            </div>
+            <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:12px;">
+              Hệ thống sẽ tự động lưu giá gốc và cập nhật giá khuyến mãi cho toàn bộ sản phẩm thuộc danh mục đã chọn.
+            </p>
+            <button type="submit" class="btn btn-accent" style="width:100%;">Áp dụng khuyến mãi</button>
+          </form>
+        </div>
       </div>
     </div>
   `;
@@ -277,6 +313,68 @@ function renderCategoriesTab(el) {
     if (!confirm(`Xác nhận xóa danh mục ${maDM}?`)) return;
     DB.saveCategories(DB.getCategories().filter(c => c.MaDM !== maDM));
     showToast('Đã xóa danh mục.');
+    renderCategoriesTab(el);
+  };
+
+  document.getElementById('cat-promo-form').onsubmit = (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('promo-form-error');
+    errEl.style.display = 'none';
+
+    const targetCat = document.getElementById('promo-cat').value;
+    const promoName = document.getElementById('promo-name').value.trim();
+    const percent = parseInt(document.getElementById('promo-percent').value, 10);
+
+    if (isNaN(percent) || percent < 1 || percent > 90) {
+      errEl.textContent = 'Mức giảm giá phải từ 1% đến 90%.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    const catList = DB.getCategories();
+    const prodList = DB.getProducts();
+    const targetCatIds = targetCat === 'ALL' ? catList.map(c => c.MaDM) : [targetCat];
+
+    let updatedCount = 0;
+    prodList.forEach(p => {
+      if (targetCatIds.includes(p.MaDM)) {
+        const basePrice = (p.GiaCu && p.GiaCu > p.Gia) ? p.GiaCu : p.Gia;
+        p.GiaCu = basePrice;
+        p.Gia = Math.max(1000, Math.round((basePrice * (100 - percent) / 100) / 1000) * 1000);
+        updatedCount++;
+      }
+    });
+
+    catList.forEach(c => {
+      if (targetCatIds.includes(c.MaDM)) {
+        c.KhuyenMai = { ten: promoName, phanTram: percent };
+      }
+    });
+
+    DB.saveProducts(prodList);
+    DB.saveCategories(catList);
+    showToast(`Đã áp dụng khuyến mãi -${percent}% cho ${updatedCount} sản phẩm!`);
+    renderCategoriesTab(el);
+  };
+
+  window.removeCategoryPromo = (maDM) => {
+    if (!confirm(`Hủy khuyến mãi cho danh mục ${maDM} và khôi phục giá gốc?`)) return;
+    const catList = DB.getCategories();
+    const prodList = DB.getProducts();
+
+    prodList.forEach(p => {
+      if (p.MaDM === maDM && p.GiaCu && p.GiaCu > p.Gia) {
+        p.Gia = p.GiaCu;
+        p.GiaCu = null;
+      }
+    });
+
+    const cat = catList.find(c => c.MaDM === maDM);
+    if (cat) delete cat.KhuyenMai;
+
+    DB.saveProducts(prodList);
+    DB.saveCategories(catList);
+    showToast(`Đã hủy khuyến mãi cho danh mục ${maDM}.`);
     renderCategoriesTab(el);
   };
 }
@@ -687,29 +785,42 @@ function renderCustomersTab(el) {
 /* ---------- QT06: THỐNG KÊ - BÁO CÁO ---------- */
 function renderStatsTab(el) {
   const today = new Date().toISOString().slice(0, 10);
-  const firstDay = today.slice(0, 8) + '01';
+  const firstDayOfMonth = today.slice(0, 8) + '01';
+  const sevenDaysAgo = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+  const firstDayOfYear = today.slice(0, 4) + '-01-01';
 
   el.innerHTML = `
     <div class="admin-topbar">
       <h1>Thống kê – Báo cáo</h1>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" id="btn-export-csv">📥 Xuất CSV</button>
+        <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ In báo cáo</button>
+      </div>
     </div>
 
     <div class="admin-panel">
-      <div class="admin-toolbar" style="justify-content:flex-start;">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <label style="font-size:0.88rem;font-weight:500;">Từ ngày:</label>
-          <input type="date" id="stat-from" class="form-control" style="width:auto;" value="${firstDay}">
+      <div class="admin-toolbar">
+        <div class="filter-tabs" id="stats-presets">
+          <button class="filter-pill active" data-range="all">Tất cả</button>
+          <button class="filter-pill" data-range="today">Hôm nay</button>
+          <button class="filter-pill" data-range="7d">7 ngày qua</button>
+          <button class="filter-pill" data-range="month">Tháng này</button>
+          <button class="filter-pill" data-range="year">Năm nay</button>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <label style="font-size:0.88rem;font-weight:500;">Đến ngày:</label>
-          <input type="date" id="stat-to" class="form-control" style="width:auto;" value="${today}">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label style="font-size:0.86rem;font-weight:500;">Từ:</label>
+          <input type="date" id="stat-from" class="form-control" style="width:auto;" value="">
+          <label style="font-size:0.86rem;font-weight:500;">Đến:</label>
+          <input type="date" id="stat-to" class="form-control" style="width:auto;" value="">
+          <button class="btn btn-primary" id="btn-run-stats">Xem thống kê</button>
         </div>
-        <button class="btn btn-primary" id="btn-run-stats">Xem thống kê</button>
       </div>
     </div>
 
     <div id="stats-result"></div>
   `;
+
+  let lastFilteredOrders = [];
 
   function runStats() {
     const fromVal = document.getElementById('stat-from').value;
@@ -717,19 +828,29 @@ function renderStatsTab(el) {
     const resEl = document.getElementById('stats-result');
 
     const orders = DB.getOrders().filter(o => {
-      const d = o.NgayDat.slice(0, 10);
+      const d = (o.NgayDat || '').slice(0, 10);
       return (!fromVal || d >= fromVal) && (!toVal || d <= toVal);
     });
+    lastFilteredOrders = orders;
 
     if (orders.length === 0) {
       resEl.innerHTML = `<div class="empty-state"><h3>Không có dữ liệu</h3><p>Không có đơn hàng nào trong khoảng thời gian đã chọn.</p></div>`;
       return;
     }
 
+    const products = DB.getProducts();
+    const categories = DB.getCategories();
+    const users = DB.getUsers().filter(u => u.VaiTro === 'customer');
+
     const validOrders = orders.filter(o => o.TrangThai !== 'Đã hủy');
     const revenue = validOrders.reduce((s, o) => s + o.TongTien, 0);
-    const doneCount = orders.filter(o => o.TrangThai === 'Hoàn thành').length;
-    const customerCount = DB.getUsers().filter(u => u.VaiTro === 'customer').length;
+    const doneOrders = orders.filter(o => o.TrangThai === 'Hoàn thành');
+    const cancelOrders = orders.filter(o => o.TrangThai === 'Đã hủy');
+    const processingOrders = orders.filter(o => o.TrangThai === 'Chờ duyệt' || o.TrangThai === 'Đang giao');
+    const aov = validOrders.length > 0 ? Math.round(revenue / validOrders.length) : 0;
+    const totalSoldQty = validOrders.reduce((s, o) => s + o.ChiTiet.reduce((cs, ct) => cs + ct.SoLuong, 0), 0);
+    const completionRate = Math.round((doneOrders.length / orders.length) * 100);
+    const cancelRate = Math.round((cancelOrders.length / orders.length) * 100);
 
     // Doanh thu theo ngày
     const byDate = {};
@@ -739,56 +860,287 @@ function renderStatsTab(el) {
     });
     const dateLabels = Object.keys(byDate).sort();
 
-    // Sản phẩm bán chạy
+    // Cơ cấu theo trạng thái
+    const statusList = ['Chờ duyệt', 'Đang giao', 'Hoàn thành', 'Đã hủy'];
+    const statusStats = statusList.map(st => {
+      const list = orders.filter(o => o.TrangThai === st);
+      const total = list.reduce((s, o) => s + o.TongTien, 0);
+      const pct = Math.round((list.length / orders.length) * 100);
+      return { status: st, count: list.length, total, pct };
+    });
+
+    // Cơ cấu theo phương thức thanh toán
+    const payMap = {};
+    validOrders.forEach(o => {
+      const method = o.PhuongThucTT || 'COD';
+      if (!payMap[method]) payMap[method] = { method, count: 0, total: 0 };
+      payMap[method].count += 1;
+      payMap[method].total += o.TongTien;
+    });
+    const payStats = Object.values(payMap).sort((a, b) => b.total - a.total);
+
+    // Sản phẩm bán chạy & Doanh thu theo danh mục
     const prodMap = {};
+    const catMap = {};
     validOrders.forEach(o => {
       o.ChiTiet.forEach(ct => {
-        if (!prodMap[ct.MaSP]) prodMap[ct.MaSP] = { MaSP: ct.MaSP, TenSP: ct.TenSP, SoLuong: 0, DoanhThu: 0 };
+        const sp = products.find(p => p.MaSP === ct.MaSP);
+        const lineRev = ct.DonGia * ct.SoLuong;
+        if (!prodMap[ct.MaSP]) {
+          prodMap[ct.MaSP] = {
+            MaSP: ct.MaSP,
+            TenSP: ct.TenSP,
+            SoLuong: 0,
+            DoanhThu: 0,
+            TonKho: sp ? sp.SoLuongTon : 0
+          };
+        }
         prodMap[ct.MaSP].SoLuong += ct.SoLuong;
-        prodMap[ct.MaSP].DoanhThu += ct.DonGia * ct.SoLuong;
+        prodMap[ct.MaSP].DoanhThu += lineRev;
+
+        const maDM = sp ? sp.MaDM : 'KHAC';
+        const catObj = categories.find(c => c.MaDM === maDM);
+        const catName = catObj ? catObj.TenDM : 'Khác';
+        if (!catMap[maDM]) catMap[maDM] = { MaDM: maDM, TenDM: catName, SoLuong: 0, DoanhThu: 0 };
+        catMap[maDM].SoLuong += ct.SoLuong;
+        catMap[maDM].DoanhThu += lineRev;
       });
     });
-    const topProducts = Object.values(prodMap).sort((a, b) => b.SoLuong - a.SoLuong);
+    const topProducts = Object.values(prodMap).sort((a, b) => b.DoanhThu - a.DoanhThu);
+    const catStats = Object.values(catMap).sort((a, b) => b.DoanhThu - a.DoanhThu);
+    const totalCatRev = catStats.reduce((s, c) => s + c.DoanhThu, 0) || 1;
+
+    // Top khách hàng chi tiêu cao nhất
+    const custMap = {};
+    validOrders.forEach(o => {
+      const key = o.MaTK || o.SoDienThoai || o.HoTen;
+      if (!custMap[key]) {
+        custMap[key] = { name: o.HoTen, phone: o.SoDienThoai || '', count: 0, total: 0 };
+      }
+      custMap[key].count += 1;
+      custMap[key].total += o.TongTien;
+    });
+    const topCustomers = Object.values(custMap).sort((a, b) => b.total - a.total).slice(0, 6);
 
     resEl.innerHTML = `
       <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">Số đơn hàng</div><div class="kpi-value">${orders.length}</div></div>
-        <div class="kpi-card accent"><div class="kpi-label">Tổng doanh thu</div><div class="kpi-value" style="font-size:1.35rem;">${formatPrice(revenue)}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Đơn hoàn thành</div><div class="kpi-value">${doneCount}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Tổng khách hàng</div><div class="kpi-value">${customerCount}</div></div>
+        <div class="kpi-card">
+          <div class="kpi-label">Tổng đơn hàng</div>
+          <div class="kpi-value">${orders.length}</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">Hoàn thành: ${completionRate}% · Hủy: ${cancelRate}%</div>
+        </div>
+        <div class="kpi-card accent">
+          <div class="kpi-label">Tổng doanh thu (trừ hủy)</div>
+          <div class="kpi-value" style="font-size:1.35rem;">${formatPrice(revenue)}</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">TB/đơn: ${formatPrice(aov)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Sản phẩm đã bán</div>
+          <div class="kpi-value">${totalSoldQty}</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">Đơn đang xử lý: ${processingOrders.length}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Khách hàng hệ thống</div>
+          <div class="kpi-value">${users.length}</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">Đã mua trong kỳ: ${Object.keys(custMap).length}</div>
+        </div>
       </div>
 
       <div class="admin-two-col">
         <div class="admin-panel">
           <h3>Biểu đồ doanh thu theo ngày</h3>
-          <div class="chart-wrap">
-            <canvas id="revenue-chart" class="chart-canvas" width="600" height="280"></canvas>
+          ${dateLabels.length === 0
+            ? '<p style="color:var(--text-muted);font-size:0.9rem;">Chưa có đơn hàng hợp lệ để vẽ biểu đồ.</p>'
+            : `<div class="chart-wrap"><canvas id="revenue-chart" class="chart-canvas" width="600" height="280"></canvas></div>`}
+        </div>
+
+        <div class="admin-panel">
+          <h3>Doanh thu theo danh mục</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Danh mục</th><th>SL bán</th><th>Doanh thu</th><th>Tỷ trọng</th></tr></thead>
+              <tbody>
+                ${catStats.map(c => {
+                  const pct = Math.round((c.DoanhThu / totalCatRev) * 100);
+                  return `
+                    <tr>
+                      <td><strong>${escapeHTML(c.TenDM)}</strong></td>
+                      <td>${c.SoLuong}</td>
+                      <td style="color:var(--terracotta);font-weight:600;">${formatPrice(c.DoanhThu)}</td>
+                      <td>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                          <div style="flex:1;height:7px;background:var(--border);border-radius:999px;overflow:hidden;min-width:50px;">
+                            <div style="width:${pct}%;height:100%;background:var(--olive);"></div>
+                          </div>
+                          <span style="font-size:0.8rem;font-weight:600;">${pct}%</span>
+                        </div>
+                      </td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-two-col">
+        <div class="admin-panel">
+          <h3>Cơ cấu trạng thái đơn hàng</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Trạng thái</th><th>Số đơn</th><th>Tỷ lệ</th><th>Giá trị</th></tr></thead>
+              <tbody>
+                ${statusStats.map(s => `
+                  <tr>
+                    <td><span class="status-badge ${getStatusClass(s.status)}">${escapeHTML(s.status)}</span></td>
+                    <td><strong>${s.count}</strong></td>
+                    <td>${s.pct}%</td>
+                    <td style="font-weight:600;">${formatPrice(s.total)}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
           </div>
         </div>
 
         <div class="admin-panel">
+          <h3>Theo phương thức thanh toán</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Phương thức</th><th>Số đơn</th><th>Tỷ lệ</th><th>Doanh thu</th></tr></thead>
+              <tbody>
+                ${payStats.length === 0
+                  ? '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">Không có dữ liệu</td></tr>'
+                  : payStats.map(p => {
+                    const pct = revenue > 0 ? Math.round((p.total / revenue) * 100) : 0;
+                    return `
+                      <tr>
+                        <td><strong>${escapeHTML(p.method)}</strong></td>
+                        <td>${p.count}</td>
+                        <td>${pct}%</td>
+                        <td style="color:var(--terracotta);font-weight:600;">${formatPrice(p.total)}</td>
+                      </tr>`;
+                  }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-two-col">
+        <div class="admin-panel">
           <h3>Sản phẩm bán chạy nhất</h3>
           <div class="table-scroll">
             <table class="data-table">
-              <thead><tr><th>Sản phẩm</th><th>Đã bán</th><th>Doanh thu</th></tr></thead>
+              <thead><tr><th>#</th><th>Sản phẩm</th><th>Đã bán</th><th>Tồn kho</th><th>Doanh thu</th></tr></thead>
               <tbody>
-                ${topProducts.map(p => `
+                ${topProducts.map((p, idx) => `
                   <tr>
-                    <td>${escapeHTML(p.TenSP)}</td>
+                    <td><strong>${idx + 1}</strong></td>
+                    <td>${escapeHTML(p.TenSP)}<div style="font-size:0.76rem;color:var(--text-muted);">${escapeHTML(p.MaSP)}</div></td>
                     <td><strong>${p.SoLuong}</strong></td>
+                    <td><span class="status-badge ${p.TonKho <= 5 ? 'st-pending' : 'st-done'}">${p.TonKho}</span></td>
                     <td style="color:var(--terracotta);font-weight:600;">${formatPrice(p.DoanhThu)}</td>
                   </tr>`).join('')}
               </tbody>
             </table>
           </div>
         </div>
+
+        <div class="admin-panel">
+          <h3>Khách hàng chi tiêu cao nhất</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Khách hàng</th><th>Số đơn</th><th>Tổng chi tiêu</th></tr></thead>
+              <tbody>
+                ${topCustomers.map(c => `
+                  <tr>
+                    <td><strong>${escapeHTML(c.name)}</strong>${c.phone ? `<div style="font-size:0.76rem;color:var(--text-muted);">${escapeHTML(c.phone)}</div>` : ''}</td>
+                    <td>${c.count}</td>
+                    <td style="color:var(--terracotta);font-weight:600;">${formatPrice(c.total)}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-panel">
+        <h3>Chi tiết đơn hàng trong kỳ (${orders.length} đơn)</h3>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>Mã đơn</th><th>Ngày đặt</th><th>Khách hàng</th><th>Thanh toán</th><th>Số SP</th><th>Tổng tiền</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              ${orders.map(o => {
+                const qty = o.ChiTiet.reduce((s, ct) => s + ct.SoLuong, 0);
+                return `
+                  <tr>
+                    <td><strong>${escapeHTML(o.MaDon)}</strong></td>
+                    <td>${formatDate(o.NgayDat)}</td>
+                    <td>${escapeHTML(o.HoTen)}</td>
+                    <td>${escapeHTML(o.PhuongThucTT || 'COD')}</td>
+                    <td>${qty}</td>
+                    <td style="font-weight:600;color:var(--terracotta);">${formatPrice(o.TongTien)}</td>
+                    <td><span class="status-badge ${getStatusClass(o.TrangThai)}">${escapeHTML(o.TrangThai)}</span></td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
 
-    drawBarChart('revenue-chart', dateLabels, dateLabels.map(d => byDate[d]));
+    if (dateLabels.length > 0) {
+      drawBarChart('revenue-chart', dateLabels, dateLabels.map(d => byDate[d]));
+    }
   }
 
-  document.getElementById('btn-run-stats').onclick = runStats;
+  document.querySelectorAll('#stats-presets .filter-pill').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#stats-presets .filter-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const r = btn.dataset.range;
+      const fromEl = document.getElementById('stat-from');
+      const toEl = document.getElementById('stat-to');
+      if (r === 'all') { fromEl.value = ''; toEl.value = ''; }
+      else if (r === 'today') { fromEl.value = today; toEl.value = today; }
+      else if (r === '7d') { fromEl.value = sevenDaysAgo; toEl.value = today; }
+      else if (r === 'month') { fromEl.value = firstDayOfMonth; toEl.value = today; }
+      else if (r === 'year') { fromEl.value = firstDayOfYear; toEl.value = today; }
+      runStats();
+    };
+  });
+
+  document.getElementById('btn-run-stats').onclick = () => {
+    document.querySelectorAll('#stats-presets .filter-pill').forEach(b => b.classList.remove('active'));
+    runStats();
+  };
+
+  document.getElementById('btn-export-csv').onclick = () => {
+    if (!lastFilteredOrders.length) {
+      showToast('Không có dữ liệu để xuất CSV.', 'error');
+      return;
+    }
+    const header = ['MaDon', 'NgayDat', 'KhachHang', 'SoDienThoai', 'PhuongThucTT', 'TongTien', 'TrangThai'];
+    const rows = lastFilteredOrders.map(o => [
+      o.MaDon,
+      o.NgayDat,
+      `"${String(o.HoTen || '').replace(/"/g, '""')}"`,
+      o.SoDienThoai || '',
+      o.PhuongThucTT || 'COD',
+      o.TongTien,
+      o.TrangThai
+    ].join(','));
+    const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bao-cao-moc-an-${today}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Đã xuất báo cáo CSV!');
+  };
+
   runStats();
 }
 
